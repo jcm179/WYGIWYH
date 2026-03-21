@@ -41,7 +41,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:15
+    image: postgres:17
     container_name: ${SQL_HOST}
     volumes:
       - wygiwyh_dev_postgres_data:/var/lib/postgresql/data/

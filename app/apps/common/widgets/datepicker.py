@@ -240,9 +240,9 @@ class AirMonthYearPickerInput(AirDatePickerInput):
                 month_str, year_str = value.rsplit(" ", 1)
                 year = int(year_str)
 
-                # Get month number from translated month name
-                month_names = self._get_month_names()
-                month = month_names.get(month_str)
+                # Get month number from translated month name (case-insensitive)
+                month_names = {k.lower(): v for k, v in self._get_month_names().items()}
+                month = month_names.get(month_str.lower())
 
                 if month and year:
                     # Return the first day of the month in Django's expected format
