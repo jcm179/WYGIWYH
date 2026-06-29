@@ -93,6 +93,11 @@
                       hx-get="{% url 'category_overview' %}"
                       >{% trans 'Categories Overview' %}
               </button>
+              <button class="btn btn-ghost btn-free justify-start text-start"  data-bs-target="#v-pills-content"
+                      type="button" role="tab" aria-controls="v-pills-content" aria-selected="false"
+                      hx-get="{% url 'insights_category_pie' %}"
+                      hx-include="#picker-form, #picker-type">{% trans 'Category Distribution' %}
+              </button>
             </div>
             </div>
           </div>

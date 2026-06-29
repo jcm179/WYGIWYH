@@ -1,0 +1,229 @@
+{% load i18n %}
+
+<div class="show-loading"
+     hx-get="{% url 'insights_category_pie' %}"
+     hx-trigger="updated from:window"
+     hx-swap="outerHTML"
+     hx-include="#picker-form, #picker-type, #pie-controls">
+
+  <div class="card bg-base-100 card-border">
+    <div class="card-body">
+
+      {# Controls bar #}
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4" id="pie-controls"
+           _="on change
+               set show to #pie-show-expense.checked and 'expense' or 'income'
+               set currency_id to #pie-currency-select.value or ''
+               set parent_id to #pie-parent-id.value or ''
+               set url to '{% url 'insights_category_pie' %}?show=' + show + '&currency_id=' + currency_id + '&parent_id=' + parent_id
+               htmx.ajax('GET', url, {target: '#tab-content', swap: 'innerHTML'})">
+
+        {# Back button when drilling into a subcategory #}
+        {% if parent_id %}
+          <button type="button" class="btn btn-sm btn-ghost"
+                  hx-get="{% url 'insights_category_pie' %}?show={{ show }}{% if data.selected_currency %}&currency_id={{ data.selected_currency.id }}{% endif %}"
+                  hx-target="#tab-content"
+                  hx-swap="innerHTML">
+            <i class="fa-solid fa-arrow-left fa-fw"></i>
+            {% trans "Back" %} — {{ data.parent.name }}
+          </button>
+        {% else %}
+          <div></div>
+        {% endif %}
+
+        {# Hidden fields to pass current state on filter changes #}
+        <input type="hidden" id="pie-parent-id" value="{{ parent_id|default:'' }}">
+
+        <div class="flex flex-wrap items-center gap-3">
+          {# Expenses / Income toggle #}
+          <div class="join" role="group">
+            <input type="radio" id="pie-show-expense"
+                   class="join-item btn btn-outline btn-primary btn-sm"
+                   name="pie_show" value="expense"
+                   aria-label="{% trans 'Expenses' %}"
+                   {% if show == 'expense' %}checked{% endif %}>
+            <input type="radio" id="pie-show-income"
+                   class="join-item btn btn-outline btn-primary btn-sm"
+                   name="pie_show" value="income"
+                   aria-label="{% trans 'Income' %}"
+                   {% if show == 'income' %}checked{% endif %}>
+          </div>
+
+          {# Currency selector (only shown when multiple currencies exist) #}
+          {% if data.currencies|length > 1 %}
+            <select id="pie-currency-select" class="select select-sm select-bordered">
+              {% for currency in data.currencies %}
+                <option value="{{ currency.id }}"
+                        {% if data.selected_currency and currency.id == data.selected_currency.id %}selected{% endif %}>
+                  {{ currency.code }} — {{ currency.name }}
+                </option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="hidden" id="pie-currency-select"
+                   value="{{ data.selected_currency.id|default:'' }}">
+          {% endif %}
+        </div>
+      </div>
+
+      {% if data.categories %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          {# Chart #}
+          <div class="chart-container relative h-[350px]" _="init call setupPieChart() end">
+            <canvas id="categoryPieChart"></canvas>
+          </div>
+
+          {# Legend #}
+          <div id="pie-legend" class="flex flex-col gap-1 max-h-[350px] overflow-y-auto">
+          </div>
+        </div>
+
+        {# Drill-down hint #}
+        {% if not parent_id %}
+          <p class="text-sm text-base-content/50 mt-2 text-center">
+            <i class="fa-solid fa-circle-info fa-fw"></i>
+            {% trans "Click on a category with subcategories to drill down" %}
+          </p>
+        {% endif %}
+
+      {% else %}
+        <c-msg.empty title="{% translate 'No data for the selected period' %}"></c-msg.empty>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+{{ data|json_script:"categoryPieRawData" }}
+
+<script>
+  (function () {
+    var rawData = JSON.parse(document.getElementById('categoryPieRawData').textContent);
+    var show = '{{ show }}';
+    var selectedCurrencyId = rawData.selected_currency ? rawData.selected_currency.id : null;
+    var currentUrl = '{% url 'insights_category_pie' %}';
+    var currentParentId = '{{ parent_id|default:"" }}';
+    var currentShow = show;
+    var currency = rawData.selected_currency || {};
+
+    function formatAmount(val) {
+      return new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: currency.decimal_places || 2,
+        maximumFractionDigits: currency.decimal_places || 2,
+      }).format(val);
+    }
+
+    var COLORS = [
+      '#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f',
+      '#edc948','#b07aa1','#ff9da7','#9c755f','#bab0ac',
+      '#54a0ff','#ff6b6b','#a29bfe','#fd79a8','#00b894',
+      '#e17055','#6c5ce7','#fdcb6e','#00cec9','#d63031',
+    ];
+
+    window.setupPieChart = function () {
+      var categories = rawData.categories || [];
+      var labels = [];
+      var values = [];
+      var hasChildren = [];
+      var ids = [];
+
+      categories.forEach(function (cat) {
+        var byC = cat.by_currency || {};
+        var cur = selectedCurrencyId ? byC[selectedCurrencyId] : (Object.values(byC)[0] || null);
+        var val = cur ? (show === 'expense' ? cur.expense : cur.income) : 0;
+        if (val > 0) {
+          labels.push(cat.name);
+          values.push(val);
+          hasChildren.push(cat.has_children);
+          ids.push(cat.id);
+        }
+      });
+
+      if (!labels.length) return;
+
+      var ctx = document.getElementById('categoryPieChart');
+      if (!ctx) return;
+
+      if (window._pieChart) {
+        window._pieChart.destroy();
+        window._pieChart = null;
+      }
+
+      var colors = labels.map(function (_, i) { return COLORS[i % COLORS.length]; });
+
+      window._pieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  var val = ctx.parsed;
+                  var prefix = currency.prefix || '';
+                  var suffix = currency.suffix || '';
+                  var hint = hasChildren[ctx.dataIndex] ? ' ↓' : '';
+                  return ' ' + prefix + formatAmount(val) + suffix + hint;
+                },
+              },
+            },
+          },
+          onClick: function (event, elements) {
+            if (!elements.length) return;
+            var idx = elements[0].index;
+            if (!hasChildren[idx]) return;
+            var catId = ids[idx];
+            var params = new URLSearchParams({
+              show: currentShow,
+              parent_id: catId,
+            });
+            if (selectedCurrencyId) params.set('currency_id', selectedCurrencyId);
+            htmx.ajax('GET', currentUrl + '?' + params.toString(), {
+              target: '#tab-content',
+              swap: 'innerHTML',
+            });
+          },
+        },
+      });
+
+      // Build legend
+      var legend = document.getElementById('pie-legend');
+      if (legend) {
+        legend.innerHTML = '';
+        labels.forEach(function (label, i) {
+          var item = document.createElement('div');
+          item.className = 'flex items-center gap-2 text-sm cursor-default';
+          if (hasChildren[i]) item.className += ' cursor-pointer hover:opacity-80';
+          item.title = hasChildren[i] ? '{% trans "Click to drill down" %}' : '';
+          item.innerHTML =
+            '<span style="background:' + colors[i] + '; width:12px; height:12px; border-radius:2px; flex-shrink:0; display:inline-block;"></span>' +
+            '<span class="truncate flex-1">' + label + '</span>' +
+            '<span class="text-base-content/60 font-mono">' +
+              (currency.prefix || '') + formatAmount(values[i]) + (currency.suffix || '') +
+            '</span>' +
+            (hasChildren[i] ? '<i class="fa-solid fa-chevron-right text-xs text-base-content/40"></i>' : '');
+          if (hasChildren[i]) {
+            item.addEventListener('click', function () {
+              var params = new URLSearchParams({ show: currentShow, parent_id: ids[i] });
+              if (selectedCurrencyId) params.set('currency_id', selectedCurrencyId);
+              htmx.ajax('GET', currentUrl + '?' + params.toString(), {
+                target: '#tab-content', swap: 'innerHTML',
+              });
+            });
+          }
+          legend.appendChild(item);
+        });
+      }
+    };
+  })();
+</script>

@@ -15,6 +15,7 @@
         <tr>
           <th scope="col" class="table-col-auto"></th>
           <th scope="col">{% translate 'Name' %}</th>
+          <th scope="col">{% translate 'Parent' %}</th>
           <th scope="col">{% translate 'Muted' %}</th>
         </tr>
         </thead>
@@ -59,7 +60,13 @@
                    _="install prompt_swal"><i class="fa-solid fa-trash fa-fw"></i></a>
               </div>
             </td>
-            <td>{{ category.name }}</td>
+            <td>
+              {% if category.parent %}
+                <span class="opacity-50 mr-1">└</span>
+              {% endif %}
+              {{ category.name }}
+            </td>
+            <td>{{ category.parent.name|default:"—" }}</td>
             <td>
               {% if category.mute %}<i class="fa-solid fa-check text-success"></i>{% endif %}
             </td>

@@ -17,6 +17,7 @@ from apps.transactions.validators import validate_decimal_places, validate_non_n
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.dispatch import Signal
@@ -220,6 +221,14 @@ class TransactionCategory(SharedObject):
             "Deactivated categories won't be able to be selected when creating new transactions"
         ),
     )
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="children",
+        verbose_name=_("Parent Category"),
+    )
 
     objects = SharedObjectManager()
     all_objects = models.Manager()  # Unfiltered manager
@@ -228,8 +237,26 @@ class TransactionCategory(SharedObject):
         verbose_name = _("Transaction Category")
         verbose_name_plural = _("Transaction Categories")
         db_table = "t_categories"
-        unique_together = (("owner", "name"),)
         ordering = ["name", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "name"],
+                condition=Q(parent__isnull=True),
+                name="unique_root_category",
+            ),
+            models.UniqueConstraint(
+                fields=["owner", "parent", "name"],
+                condition=Q(parent__isnull=False),
+                name="unique_subcategory",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.parent_id and self.parent.parent_id is not None:
+            raise ValidationError(
+                {"parent": _("Only one level of subcategories is allowed.")}
+            )
 
     def __str__(self):
         return self.name

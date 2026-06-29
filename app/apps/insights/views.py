@@ -21,6 +21,7 @@ from apps.insights.utils.category_explorer import (
     get_category_sums_by_currency,
 )
 from apps.insights.utils.category_overview import get_categories_totals
+from apps.insights.utils.category_pie import get_category_pie_data
 from apps.insights.utils.sankey import (
     generate_sankey_data_by_account,
     generate_sankey_data_by_currency,
@@ -332,6 +333,33 @@ def year_by_year(request):
         {
             "data": data,
             "group_by": group_by,
+        },
+    )
+
+
+@only_htmx
+@login_required
+@require_http_methods(["GET"])
+def category_pie(request):
+    parent_id = request.GET.get("parent_id") or None
+    currency_id = request.GET.get("currency_id") or None
+    show = request.GET.get("show", "expense")
+
+    if show not in ("expense", "income"):
+        show = "expense"
+
+    transactions = get_transactions(request, include_silent=True)
+    data = get_category_pie_data(
+        transactions, parent_id=parent_id, currency_id=currency_id
+    )
+
+    return render(
+        request,
+        "insights/fragments/category_pie.html",
+        {
+            "data": data,
+            "parent_id": parent_id,
+            "show": show,
         },
     )
 

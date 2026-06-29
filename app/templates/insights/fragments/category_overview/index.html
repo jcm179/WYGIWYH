@@ -180,6 +180,62 @@
                   </td>
                 </tr>
 
+                <!-- Subcategory rows -->
+                {% for sub_id, sub in category.subcategories.items %}
+                  <tr>
+                    <td class="ps-4 text-nowrap text-sm">
+                      <span class="opacity-50 mr-1">└</span>{{ sub.name }}
+                    </td>
+                    <td class="text-nowrap">
+                      {% for currency in sub.currencies.values %}
+                        {% if showing == 'current' and currency.income_current != 0 %}
+                          <c-amount.display :amount="currency.income_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>
+                        {% elif showing == 'projected' and currency.income_projected != 0 %}
+                          <c-amount.display :amount="currency.income_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>
+                        {% elif showing == 'final' and currency.total_income != 0 %}
+                          <c-amount.display :amount="currency.total_income" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>
+                        {% else %}<div>-</div>{% endif %}
+                      {% endfor %}
+                    </td>
+                    <td class="text-nowrap">
+                      {% for currency in sub.currencies.values %}
+                        {% if showing == 'current' and currency.expense_current != 0 %}
+                          <c-amount.display :amount="currency.expense_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>
+                        {% elif showing == 'projected' and currency.expense_projected != 0 %}
+                          <c-amount.display :amount="currency.expense_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>
+                        {% elif showing == 'final' and currency.total_expense != 0 %}
+                          <c-amount.display :amount="currency.total_expense" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>
+                        {% else %}<div>-</div>{% endif %}
+                      {% endfor %}
+                    </td>
+                    <td class="text-nowrap">
+                      {% for currency in sub.currencies.values %}
+                        {% if showing == 'current' and currency.total_current != 0 %}
+                          <c-amount.display :amount="currency.total_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>
+                        {% elif showing == 'projected' and currency.total_projected != 0 %}
+                          <c-amount.display :amount="currency.total_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>
+                        {% elif showing == 'final' and currency.total_final != 0 %}
+                          <c-amount.display :amount="currency.total_final" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>
+                        {% else %}<div>-</div>{% endif %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                  {% if show_tags %}
+                    {% for tag_id, tag in sub.tags.items %}
+                      {% if tag.name or not tag.name and sub.tags.values|length > 1 %}
+                        <tr class="bg-base-200">
+                          <td class="ps-10 text-nowrap text-sm">
+                            <i class="fa-solid fa-hashtag fa-fw me-2 text-base-content/60"></i>{% if tag.name %}{{ tag.name }}{% else %}{% trans 'Untagged' %}{% endif %}
+                          </td>
+                          <td class="text-nowrap">{% for currency in tag.currencies.values %}{% if showing == 'current' and currency.income_current != 0 %}<c-amount.display :amount="currency.income_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>{% elif showing == 'projected' and currency.income_projected != 0 %}<c-amount.display :amount="currency.income_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>{% elif showing == 'final' and currency.total_income != 0 %}<c-amount.display :amount="currency.total_income" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="green"></c-amount.display>{% else %}<div>-</div>{% endif %}{% endfor %}</td>
+                          <td class="text-nowrap">{% for currency in tag.currencies.values %}{% if showing == 'current' and currency.expense_current != 0 %}<c-amount.display :amount="currency.expense_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>{% elif showing == 'projected' and currency.expense_projected != 0 %}<c-amount.display :amount="currency.expense_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>{% elif showing == 'final' and currency.total_expense != 0 %}<c-amount.display :amount="currency.total_expense" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="red"></c-amount.display>{% else %}<div>-</div>{% endif %}{% endfor %}</td>
+                          <td class="text-nowrap">{% for currency in tag.currencies.values %}{% if showing == 'current' and currency.total_current != 0 %}<c-amount.display :amount="currency.total_current" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>{% elif showing == 'projected' and currency.total_projected != 0 %}<c-amount.display :amount="currency.total_projected" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>{% elif showing == 'final' and currency.total_final != 0 %}<c-amount.display :amount="currency.total_final" :prefix="currency.currency.prefix" :suffix="currency.currency.suffix" :decimal_places="currency.currency.decimal_places" color="{% if currency.total_final < 0 %}red{% else %}green{% endif %}"></c-amount.display>{% else %}<div>-</div>{% endif %}{% endfor %}</td>
+                        </tr>
+                      {% endif %}
+                    {% endfor %}
+                  {% endif %}
+                {% endfor %}
+
                 <!-- Tag rows -->
                 {% if show_tags %}
                   {% for tag_id, tag in category.tags.items %}

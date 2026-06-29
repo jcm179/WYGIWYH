@@ -42,7 +42,8 @@ class TransactionForm(forms.ModelForm):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     tags = DynamicModelMultipleChoiceField(
         model=TransactionTag,
@@ -253,7 +254,8 @@ class QuickTransactionForm(forms.ModelForm):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     tags = DynamicModelMultipleChoiceField(
         model=TransactionTag,
@@ -421,7 +423,8 @@ class BulkEditTransactionForm(forms.Form):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     tags = DynamicModelMultipleChoiceField(
         model=TransactionTag,
@@ -518,14 +521,16 @@ class TransferForm(forms.Form):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     to_category = DynamicModelChoiceField(
         create_field="name",
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
 
     from_tags = DynamicModelMultipleChoiceField(
@@ -621,7 +626,7 @@ class TransferForm(forms.Form):
 
         self.fields["from_category"].queryset = TransactionCategory.objects.filter(
             active=True
-        )
+        ).select_related("parent")
         self.fields["from_tags"].queryset = TransactionTag.objects.filter(active=True)
 
         self.fields["to_account"].queryset = Account.objects.filter(
@@ -630,7 +635,7 @@ class TransferForm(forms.Form):
 
         self.fields["to_category"].queryset = TransactionCategory.objects.filter(
             active=True
-        )
+        ).select_related("parent")
         self.fields["to_tags"].queryset = TransactionTag.objects.filter(active=True)
 
     def clean(self):
@@ -709,7 +714,8 @@ class InstallmentPlanForm(forms.ModelForm):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     entities = DynamicModelMultipleChoiceField(
         model=TransactionEntity,
@@ -904,9 +910,16 @@ class TransactionEntityForm(forms.ModelForm):
 
 
 class TransactionCategoryForm(forms.ModelForm):
+    parent = forms.ModelChoiceField(
+        queryset=TransactionCategory.objects.filter(parent__isnull=True),
+        required=False,
+        label=_("Parent Category"),
+        widget=TomSelect(clear_button=True),
+    )
+
     class Meta:
         model = TransactionCategory
-        fields = ["name", "mute", "active"]
+        fields = ["name", "parent", "mute", "active"]
         labels = {"name": _("Category name")}
         help_texts = {
             "mute": _("Muted categories won't be displayed on monthly summaries")
@@ -918,7 +931,9 @@ class TransactionCategoryForm(forms.ModelForm):
         self.helper = FormHelper()
         self.helper.form_tag = False
         self.helper.form_method = "post"
-        self.helper.layout = Layout(Field("name"), Switch("mute"), Switch("active"))
+        self.helper.layout = Layout(
+            Field("name"), Field("parent"), Switch("mute"), Switch("active")
+        )
 
         if self.instance and self.instance.pk:
             self.helper.layout.append(
@@ -953,7 +968,8 @@ class RecurringTransactionForm(forms.ModelForm):
         model=TransactionCategory,
         required=False,
         label=_("Category"),
-        queryset=TransactionCategory.objects.filter(active=True),
+        queryset=TransactionCategory.objects.filter(active=True).select_related("parent"),
+        group_by="parent",
     )
     entities = DynamicModelMultipleChoiceField(
         model=TransactionEntity,

@@ -35,7 +35,11 @@ def categories_list(request):
 @login_required
 @require_http_methods(["GET"])
 def categories_table_active(request):
-    categories = TransactionCategory.objects.filter(active=True).order_by("name")
+    categories = (
+        TransactionCategory.objects.filter(active=True)
+        .select_related("parent")
+        .order_by("parent__name", "name")
+    )
     return render(
         request,
         "categories/fragments/table.html",
@@ -47,7 +51,11 @@ def categories_table_active(request):
 @login_required
 @require_http_methods(["GET"])
 def categories_table_archived(request):
-    categories = TransactionCategory.objects.filter(active=False).order_by("name")
+    categories = (
+        TransactionCategory.objects.filter(active=False)
+        .select_related("parent")
+        .order_by("parent__name", "name")
+    )
     return render(
         request,
         "categories/fragments/table.html",

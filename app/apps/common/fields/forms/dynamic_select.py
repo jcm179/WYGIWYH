@@ -13,10 +13,11 @@ class DynamicModelChoiceField(forms.ModelChoiceField):
         self.to_field_name = kwargs.pop("to_field_name", "pk")
 
         self.create_field = kwargs.pop("create_field", None)
+        group_by = kwargs.pop("group_by", None)
 
         self.queryset = kwargs.pop("queryset", model.objects.all())
 
-        self.widget = TomSelect(clear_button=True, create=True)
+        self.widget = TomSelect(clear_button=True, create=True, group_by=group_by)
 
         super().__init__(queryset=self.queryset, *args, **kwargs)
         self._created_instance = None

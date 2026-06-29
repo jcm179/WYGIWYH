@@ -59,4 +59,9 @@ urlpatterns = [
         views.month_by_month,
         name="insights_month_by_month",
     ),
+    path(
+        "insights/category-pie/",
+        views.category_pie,
+        name="insights_category_pie",
+    ),
 ]
