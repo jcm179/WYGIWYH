@@ -5,7 +5,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("transactions", "0048_recurringtransaction_keep_at_most"),
+        ("transactions", "0049_transactionattachment"),
     ]
 
     operations = [
