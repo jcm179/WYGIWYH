@@ -42,6 +42,9 @@ export default defineConfig({
 
     resolve: {
         extensions: ['.js', '.json', '.scss', '.css'],
+        alias: {
+            'hyperscript.org/dist/_hyperscript.min': resolve(__dirname, 'node_modules/hyperscript.org/dist/_hyperscript.min.js'),
+        },
     },
 
     build: {
