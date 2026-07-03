@@ -31,19 +31,28 @@ def categories_list(request):
     )
 
 
+def _ordered_categories(active):
+    roots = list(
+        TransactionCategory.objects.filter(active=active, parent__isnull=True).order_by("name")
+    )
+    children_map = {}
+    for sub in TransactionCategory.objects.filter(active=active, parent__isnull=False).select_related("parent").order_by("name"):
+        children_map.setdefault(sub.parent_id, []).append(sub)
+    result = []
+    for root in roots:
+        result.append(root)
+        result.extend(children_map.get(root.pk, []))
+    return result
+
+
 @only_htmx
 @login_required
 @require_http_methods(["GET"])
 def categories_table_active(request):
-    categories = (
-        TransactionCategory.objects.filter(active=True)
-        .select_related("parent")
-        .order_by("parent__name", "name")
-    )
     return render(
         request,
         "categories/fragments/table.html",
-        {"categories": categories, "active": True},
+        {"categories": _ordered_categories(active=True), "active": True},
     )
 
 
@@ -51,11 +60,7 @@ def categories_table_active(request):
 @login_required
 @require_http_methods(["GET"])
 def categories_table_archived(request):
-    categories = (
-        TransactionCategory.objects.filter(active=False)
-        .select_related("parent")
-        .order_by("parent__name", "name")
-    )
+    categories = _ordered_categories(active=False)
     return render(
         request,
         "categories/fragments/table.html",

@@ -963,7 +963,7 @@ class TransactionEntityForm(forms.ModelForm):
 
 class TransactionCategoryForm(forms.ModelForm):
     parent = forms.ModelChoiceField(
-        queryset=TransactionCategory.objects.filter(parent__isnull=True),
+        queryset=TransactionCategory.objects.none(),
         required=False,
         label=_("Parent Category"),
         widget=TomSelect(clear_button=True),
@@ -979,6 +979,13 @@ class TransactionCategoryForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        user = get_current_user()
+        qs = TransactionCategory.objects.filter(parent__isnull=True).filter(
+            Q(owner=user) | Q(owner__isnull=True)
+        )
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        self.fields["parent"].queryset = qs
 
         self.helper = FormHelper()
         self.helper.form_tag = False
