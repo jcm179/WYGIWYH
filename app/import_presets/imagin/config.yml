@@ -1,0 +1,58 @@
+settings:
+  file_type: csv
+  delimiter: ";"
+  encoding: utf-8
+  skip_lines: 2
+  skip_errors: true
+  trigger_transaction_rules: true
+  importing: transactions
+
+mapping:
+  account:
+    target: account
+    default: "<TU NOMBRE DE CUENTA>"
+    type: name
+
+  type:
+    source: Importe
+    target: type
+    detection_method: sign
+
+  date:
+    source: "Fecha"
+    target: date
+    format: "%d/%m/%Y"
+
+  description:
+    source: Concepto
+    target: description
+
+  amount:
+    source: Importe
+    target: amount
+    transformations:
+      - type: replace
+        pattern: "EUR"
+        replacement: ""
+      - type: replace
+        pattern: "."
+        replacement: ""
+      - type: replace
+        pattern: ","
+        replacement: "."
+
+  is_paid:
+    target: is_paid
+    detection_method: always_paid
+
+  internal_id:
+    target: internal_id
+    transformations:
+      - type: hash
+        fields: ["Concepto", "Fecha", "Importe", "Saldo disponible"]
+
+deduplication:
+  - type: compare
+    fields:
+      - internal_id
+    match_type: strict

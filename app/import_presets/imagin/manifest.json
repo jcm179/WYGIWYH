@@ -1,0 +1,7 @@
+{
+  "author": "Jordi Cardona",
+  "description": "Importa tus movimientos desde imagin (CaixaBank). Exporta desde la app imagin: Cuenta → Movimientos → Exportar.",
+  "schema_version": 1,
+  "name": "imagin (CaixaBank)",
+  "message": "Cambia '<TU NOMBRE DE CUENTA>' por el nombre de tu cuenta de imagin dentro de WYGIWYH"
+}

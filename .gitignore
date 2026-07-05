@@ -168,3 +168,5 @@ postgres_data/
 
 # Private local uploads
 app/attachments/
+.DS_Store
+imports/Extracto Movimientos imagin_202675.csv
