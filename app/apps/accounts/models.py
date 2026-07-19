@@ -62,6 +62,14 @@ class Account(SharedObject):
         verbose_name=_("Archived"),
         help_text=_("Archived accounts don't show up nor count towards your net worth"),
     )
+    interest_rate_tae = models.DecimalField(
+        max_digits=6,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        verbose_name=_("Interest Rate (TAE %)"),
+        help_text=_("Annual interest rate in %. Leave empty if this is not a remunerated account."),
+    )
     untracked_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

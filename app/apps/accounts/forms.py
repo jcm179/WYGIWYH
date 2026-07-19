@@ -64,6 +64,7 @@ class AccountForm(forms.ModelForm):
             "exchange_currency",
             "is_asset",
             "is_archived",
+            "interest_rate_tae",
         ]
         widgets = {
             "currency": TomSelect(),
@@ -97,6 +98,7 @@ class AccountForm(forms.ModelForm):
             Switch("is_archived"),
             "currency",
             "exchange_currency",
+            "interest_rate_tae",
         )
 
         if self.instance and self.instance.pk:
